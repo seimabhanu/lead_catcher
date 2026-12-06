@@ -1,0 +1,752 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#1a73e8" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <title>Card Reader-Gitex</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="app-header">
+      <div class="brand">
+        <span class="brand-badge" aria-hidden="true">CR</span>
+        <h1 class="brand-title">Card Reader-Gitex</h1>
+      </div>
+      <button
+        type="button"
+        id="header-settings-btn"
+        class="header-settings-btn"
+        aria-label="Open Settings"
+        title="Settings"
+      >
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="3"></circle>
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+        </svg>
+        <span id="api-status-dot" class="status-dot status-dot--missing" aria-label="API key not set"></span>
+      </button>
+    </header>
+
+    <main class="app-main">
+      <!-- Screen 1: Scan -->
+      <section
+        id="screen-scan"
+        class="screen screen--active"
+        role="tabpanel"
+        aria-labelledby="tab-scan"
+      >
+        <div id="api-key-banner" class="warning-banner" role="alert">
+          <div class="warning-banner__content">
+            <svg class="warning-banner__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+              <line x1="12" y1="9" x2="12" y2="13"></line>
+              <line x1="12" y1="17" x2="12.01" y2="17"></line>
+            </svg>
+            <div class="warning-banner__text">
+              <strong>API key required</strong>
+              <span>Add your Gemini API key in Settings before scanning cards.</span>
+            </div>
+          </div>
+          <button type="button" id="banner-settings-btn" class="btn btn--banner">
+            Set Key
+          </button>
+        </div>
+
+        <div class="card scan-card">
+          <div class="scan-card__icon-wrap" aria-hidden="true">
+            <svg class="scan-card__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="5" width="18" height="14" rx="2"></rect>
+              <line x1="7" y1="10" x2="13" y2="10"></line>
+              <line x1="7" y1="14" x2="11" y2="14"></line>
+              <circle cx="16.5" cy="12" r="2"></circle>
+            </svg>
+          </div>
+          <h2 class="card-title">Scan a Business Card</h2>
+          <p class="card-subtitle">
+            Snap a photo of a card at GITEX or upload an existing image from your device.
+          </p>
+
+          <div class="scan-actions">
+            <input
+              type="file"
+              id="camera-input"
+              class="visually-hidden"
+              accept="image/*"
+              capture="environment"
+            />
+            <label for="camera-input" class="btn btn--primary btn--xl" role="button" tabindex="0">
+              📷 Scan a Card
+            </label>
+
+            <input
+              type="file"
+              id="upload-input"
+              class="visually-hidden"
+              accept="image/*"
+            />
+            <label for="upload-input" class="btn btn--secondary btn--lg" role="button" tabindex="0">
+              Upload Photo
+            </label>
+          </div>
+
+          <div id="scan-preview-box" class="scan-preview" hidden>
+            <div class="scan-preview__media">
+              <img id="scan-preview-img" class="scan-preview__img" alt="Selected business card preview" />
+              <div id="scan-loading-overlay" class="scan-loading-overlay" hidden aria-live="polite">
+                <div class="spinner" aria-hidden="true"></div>
+                <p class="scan-loading-overlay__text">Reading card with Gemini AI…</p>
+              </div>
+            </div>
+            <div class="scan-preview__footer">
+              <span id="scan-preview-meta" class="scan-preview__meta"></span>
+              <button type="button" id="scan-preview-clear" class="btn-link">Clear</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="scan-stats" aria-label="Lead summary">
+          <button type="button" id="stat-total-btn" class="stat-card">
+            <span id="stat-total-count" class="stat-card__value">0</span>
+            <span class="stat-card__label">Total Leads</span>
+          </button>
+          <button type="button" id="stat-hot-btn" class="stat-card stat-card--hot">
+            <span id="stat-hot-count" class="stat-card__value">0</span>
+            <span class="stat-card__label">🔥 Hot Leads</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- Screen 2: My Leads -->
+      <section
+        id="screen-leads"
+        class="screen"
+        role="tabpanel"
+        aria-labelledby="tab-leads"
+        hidden
+      >
+        <div class="section-header">
+          <h2 class="section-title">My Leads</h2>
+          <span id="leads-count-pill" class="count-pill">0 leads</span>
+        </div>
+
+        <div id="leads-controls" class="leads-controls">
+          <div class="search-box">
+            <svg class="search-box__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="8"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+            <input
+              type="search"
+              id="leads-search-input"
+              class="search-box__input"
+              placeholder="Search name, company, role, phone, notes…"
+              aria-label="Search leads"
+              autocomplete="off"
+            />
+            <button type="button" id="leads-search-clear" class="search-box__clear" aria-label="Clear search" hidden>
+              ✕
+            </button>
+          </div>
+
+          <div class="search-select-row">
+            <label for="leads-company-type-filter" class="search-select-label">
+              Company Type
+            </label>
+            <select
+              id="leads-company-type-filter"
+              class="search-select"
+              aria-label="Filter by company type"
+            >
+              <option value="All">All Company Types</option>
+              <option value="Technology &amp; AI">Technology &amp; AI</option>
+              <option value="Cloud &amp; Cybersecurity">Cloud &amp; Cybersecurity</option>
+              <option value="Finance &amp; Fintech">Finance &amp; Fintech</option>
+              <option value="Telecom &amp; Connectivity">Telecom &amp; Connectivity</option>
+              <option value="Healthcare &amp; MedTech">Healthcare &amp; MedTech</option>
+              <option value="Retail &amp; E-Commerce">Retail &amp; E-Commerce</option>
+              <option value="Logistics &amp; Supply Chain">Logistics &amp; Supply Chain</option>
+              <option value="Energy &amp; Sustainability">Energy &amp; Sustainability</option>
+              <option value="Government &amp; Public Sector">Government &amp; Public Sector</option>
+              <option value="Consulting &amp; Services">Consulting &amp; Services</option>
+              <option value="Media &amp; Marketing">Media &amp; Marketing</option>
+              <option value="Education &amp; EdTech">Education &amp; EdTech</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+
+          <div class="filter-pills" role="group" aria-label="Filter leads by priority">
+            <button type="button" class="filter-pill filter-pill--active" data-filter="All" aria-pressed="true">All</button>
+            <button type="button" class="filter-pill filter-pill--hot" data-filter="Hot" aria-pressed="false">🔥 Hot</button>
+            <button type="button" class="filter-pill filter-pill--warm" data-filter="Warm" aria-pressed="false">☀️ Warm</button>
+            <button type="button" class="filter-pill filter-pill--cold" data-filter="Cold" aria-pressed="false">❄️ Cold</button>
+          </div>
+        </div>
+
+        <div id="leads-list" class="leads-list" hidden></div>
+
+        <div id="leads-filter-empty" class="card empty-state empty-state--compact" hidden>
+          <h3 class="card-title">No matching leads</h3>
+          <p class="card-subtitle">Try a different search term or priority filter.</p>
+          <button type="button" id="leads-reset-filters-btn" class="btn btn--secondary btn--lg">
+            Show All Leads
+          </button>
+        </div>
+
+        <div id="leads-empty-state" class="card empty-state">
+          <div class="empty-state__icon-wrap" aria-hidden="true">
+            <svg class="empty-state__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
+              <circle cx="9" cy="7" r="4"></circle>
+              <path d="M22 21v-2a4 4 0 0 0-3-3.87"></path>
+              <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+            </svg>
+          </div>
+          <h3 class="card-title">No leads captured yet</h3>
+          <p class="card-subtitle">
+            Scan your first business card to build your GITEX contact list.
+          </p>
+          <button type="button" id="empty-scan-btn" class="btn btn--primary btn--lg">
+            📷 Scan Your First Card
+          </button>
+        </div>
+      </section>
+
+      <!-- Screen 3: Settings -->
+      <section
+        id="screen-settings"
+        class="screen"
+        role="tabpanel"
+        aria-labelledby="tab-settings"
+        hidden
+      >
+        <div class="section-header">
+          <h2 class="section-title">Settings</h2>
+        </div>
+
+        <div class="card settings-card">
+          <h3 class="card-title">Gemini API Key</h3>
+          <p class="card-subtitle">
+            Your key is stored locally in this browser and used to extract details from business cards.
+          </p>
+
+          <a
+            href="https://aistudio.google.com/apikey"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="studio-link"
+          >
+            Get an API key from Google AI Studio ↗
+          </a>
+
+          <form id="settings-form" class="settings-form" novalidate>
+            <label for="api-key-input" class="field-label">API Key</label>
+            <div class="input-group">
+              <input
+                type="password"
+                id="api-key-input"
+                name="apiKey"
+                class="text-input"
+                placeholder="Paste your Gemini API key"
+                autocomplete="off"
+                spellcheck="false"
+              />
+              <button
+                type="button"
+                id="toggle-key-visibility"
+                class="toggle-visibility-btn"
+                aria-label="Show API key"
+                aria-pressed="false"
+              >
+                Show
+              </button>
+            </div>
+
+            <div class="settings-actions">
+              <button type="submit" class="btn btn--primary btn--lg">
+                Save Key
+              </button>
+              <button type="button" id="clear-key-btn" class="btn btn--ghost btn--lg">
+                Clear
+              </button>
+            </div>
+
+            <p id="settings-status" class="settings-status" role="status" aria-live="polite"></p>
+          </form>
+        </div>
+
+        <div class="card settings-card">
+          <h3 class="card-title">🙋‍♂️ About Me (for AI Follow-ups)</h3>
+          <p class="card-subtitle">
+            Used to personalize your WhatsApp, Email, and LinkedIn follow-up messages.
+          </p>
+
+          <form id="about-form" class="settings-form" novalidate>
+            <div class="field-group">
+              <label for="about-name" class="field-label">My Name</label>
+              <input
+                type="text"
+                id="about-name"
+                name="aboutName"
+                class="text-input text-input--boxed"
+                placeholder="e.g. Tariq Al Hashimi"
+              />
+            </div>
+
+            <div class="field-group">
+              <label for="about-company-role" class="field-label">My Company &amp; Role</label>
+              <input
+                type="text"
+                id="about-company-role"
+                name="aboutCompanyRole"
+                class="text-input text-input--boxed"
+                placeholder="e.g. Partnerships Lead at Oasis Cloud"
+              />
+            </div>
+
+            <div class="field-group">
+              <label for="about-goals" class="field-label">What I do / What I'm looking for at GITEX</label>
+              <textarea
+                id="about-goals"
+                name="aboutGoals"
+                class="text-input textarea-input"
+                rows="3"
+                placeholder="e.g. We build AI automation for logistics teams. Looking for enterprise pilot partners in the GCC."
+              ></textarea>
+            </div>
+
+            <button type="submit" class="btn btn--primary btn--lg">
+              Save About Me
+            </button>
+
+            <p id="about-status" class="settings-status" role="status" aria-live="polite"></p>
+          </form>
+        </div>
+
+        <div class="card settings-card">
+          <h3 class="card-title">📤 Export My Leads</h3>
+          <p class="card-subtitle">
+            Download your captured contacts for Excel or import them straight into your phone's Contacts app.
+          </p>
+
+          <div class="export-actions">
+            <button type="button" id="export-csv-btn" class="btn btn--secondary btn--lg">
+              📊 Download CSV
+            </button>
+            <button type="button" id="export-vcf-all-btn" class="btn btn--secondary btn--lg">
+              📇 Download vCard (.vcf)
+            </button>
+          </div>
+        </div>
+
+        <div class="card settings-card danger-card">
+          <h3 class="card-title">Data &amp; Privacy</h3>
+          <p class="card-subtitle">
+            Remove all saved leads, your Gemini API key, and your About Me profile from this browser.
+          </p>
+          <button type="button" id="delete-all-data-btn" class="btn btn--danger-outline btn--lg danger-card__btn">
+            🗑️ Delete All Data
+          </button>
+        </div>
+      </section>
+
+      <!-- Screen 4: Review Lead -->
+      <section
+        id="screen-review"
+        class="screen"
+        aria-labelledby="review-screen-title"
+        hidden
+      >
+        <div class="section-header">
+          <button type="button" id="review-back-btn" class="btn-back" aria-label="Back to Scan">
+            ← Scan
+          </button>
+          <h2 id="review-screen-title" class="section-title">Review Lead</h2>
+          <span id="review-language-badge" class="count-pill" hidden></span>
+        </div>
+
+        <form id="review-form" class="card review-card" novalidate>
+          <div class="review-thumb-row">
+            <img id="review-thumb-img" class="review-thumb" alt="Scanned business card thumbnail" hidden />
+            <div class="review-thumb-text">
+              <strong>Extracted Contact Details</strong>
+              <span>Verify and edit any fields before saving.</span>
+            </div>
+          </div>
+
+          <div class="priority-block">
+            <span class="field-label">Lead Priority</span>
+            <div class="priority-selector" role="radiogroup" aria-label="Lead priority">
+              <button type="button" class="priority-pill priority-pill--hot" data-priority="Hot" aria-pressed="false">
+                🔥 Hot
+              </button>
+              <button type="button" class="priority-pill priority-pill--warm priority-pill--active" data-priority="Warm" aria-pressed="true">
+                ☀️ Warm
+              </button>
+              <button type="button" class="priority-pill priority-pill--cold" data-priority="Cold" aria-pressed="false">
+                ❄️ Cold
+              </button>
+            </div>
+          </div>
+
+          <div class="notes-highlight">
+            <label for="review-notes" class="field-label notes-highlight__label">
+              📍 Where we met / Notes
+            </label>
+            <textarea
+              id="review-notes"
+              name="notes"
+              class="text-input textarea-input"
+              rows="3"
+              placeholder="e.g. Hall 4 Booth B20, interested in Q1 pilot…"
+            ></textarea>
+          </div>
+
+          <div class="form-grid">
+            <div class="field-group">
+              <label for="field-name" class="field-label">Name</label>
+              <input type="text" id="field-name" name="name" class="text-input text-input--boxed" placeholder="Full name" />
+            </div>
+
+            <div class="field-group">
+              <label for="field-name-arabic" class="field-label">Arabic Name</label>
+              <input type="text" id="field-name-arabic" name="nameArabic" class="text-input text-input--boxed" dir="auto" placeholder="الاسم بالعربية" />
+            </div>
+
+            <div class="field-group">
+              <label for="field-job-title" class="field-label">Job Title</label>
+              <input type="text" id="field-job-title" name="jobTitle" class="text-input text-input--boxed" placeholder="Role / Title" />
+            </div>
+
+            <div class="field-group">
+              <label for="field-company" class="field-label">Company</label>
+              <input type="text" id="field-company" name="company" class="text-input text-input--boxed" placeholder="Company or organization" />
+            </div>
+
+            <div class="field-group">
+              <label for="field-company-type" class="field-label">Company Type</label>
+              <select id="field-company-type" name="companyType" class="text-input text-input--boxed text-input--select">
+                <option value="">Not specified</option>
+                <option value="Technology &amp; AI">Technology &amp; AI</option>
+                <option value="Cloud &amp; Cybersecurity">Cloud &amp; Cybersecurity</option>
+                <option value="Finance &amp; Fintech">Finance &amp; Fintech</option>
+                <option value="Telecom &amp; Connectivity">Telecom &amp; Connectivity</option>
+                <option value="Healthcare &amp; MedTech">Healthcare &amp; MedTech</option>
+                <option value="Retail &amp; E-Commerce">Retail &amp; E-Commerce</option>
+                <option value="Logistics &amp; Supply Chain">Logistics &amp; Supply Chain</option>
+                <option value="Energy &amp; Sustainability">Energy &amp; Sustainability</option>
+                <option value="Government &amp; Public Sector">Government &amp; Public Sector</option>
+                <option value="Consulting &amp; Services">Consulting &amp; Services</option>
+                <option value="Media &amp; Marketing">Media &amp; Marketing</option>
+                <option value="Education &amp; EdTech">Education &amp; EdTech</option>
+                <option value="Other">Other</option>
+              </select>
+            </div>
+
+            <div class="field-group">
+              <label for="field-email" class="field-label">Email</label>
+              <input type="email" id="field-email" name="email" class="text-input text-input--boxed" placeholder="name@company.com" />
+            </div>
+
+            <div class="field-group">
+              <label for="field-phone" class="field-label">Phone</label>
+              <input type="tel" id="field-phone" name="phone" class="text-input text-input--boxed" placeholder="+971..." />
+            </div>
+
+            <div class="field-group">
+              <label for="field-website" class="field-label">Website</label>
+              <input type="text" id="field-website" name="website" class="text-input text-input--boxed" placeholder="https://example.com" />
+            </div>
+
+            <div class="field-group">
+              <label for="field-linkedin" class="field-label">LinkedIn</label>
+              <input type="text" id="field-linkedin" name="linkedin" class="text-input text-input--boxed" placeholder="linkedin.com/in/..." />
+            </div>
+
+            <div class="field-group">
+              <label for="field-address" class="field-label">Address</label>
+              <input type="text" id="field-address" name="address" class="text-input text-input--boxed" placeholder="Office or city address" />
+            </div>
+
+            <div class="field-group">
+              <label for="field-language" class="field-label">Detected Language</label>
+              <input type="text" id="field-language" name="language" class="text-input text-input--boxed" placeholder="English / Arabic" />
+            </div>
+          </div>
+
+          <div class="review-actions">
+            <button type="button" id="review-discard-btn" class="btn btn--ghost btn--lg">
+              Cancel
+            </button>
+            <button type="submit" id="save-lead-btn" class="btn btn--primary btn--lg">
+              💾 Save Lead
+            </button>
+          </div>
+        </form>
+      </section>
+
+      <!-- Screen 5: Lead Detail -->
+      <section
+        id="screen-detail"
+        class="screen"
+        aria-labelledby="detail-screen-title"
+        hidden
+      >
+        <div class="section-header detail-header">
+          <button type="button" id="detail-back-btn" class="btn-back" aria-label="Back to My Leads">
+            ← My Leads
+          </button>
+          <h2 id="detail-screen-title" class="section-title">Lead Detail</h2>
+          <span id="detail-priority-badge" class="priority-badge"></span>
+        </div>
+
+        <div class="card detail-card">
+          <div class="detail-hero">
+            <img id="detail-thumb" class="detail-thumb" alt="Business card thumbnail" hidden />
+            <div id="detail-avatar" class="detail-avatar" aria-hidden="true"></div>
+            <div class="detail-hero__text">
+              <h3 id="detail-name" class="detail-name"></h3>
+              <p id="detail-name-arabic" class="detail-name-arabic" dir="auto" hidden></p>
+              <p id="detail-role" class="detail-role" hidden></p>
+              <p id="detail-date" class="detail-date"></p>
+            </div>
+          </div>
+
+          <div id="detail-links-list" class="detail-links"></div>
+
+          <div class="detail-notes">
+            <span class="field-label notes-highlight__label">📍 Where we met / Notes</span>
+            <p id="detail-notes-text" class="detail-notes__text"></p>
+          </div>
+
+          <button type="button" id="detail-followup-btn" class="btn btn--primary btn--xl">
+            ✍️ Write AI Follow-up
+          </button>
+
+          <button type="button" id="detail-vcf-btn" class="btn btn--secondary btn--lg">
+            📇 Add to Phone Contacts (.vcf)
+          </button>
+
+          <div class="detail-actions">
+            <button type="button" id="detail-edit-btn" class="btn btn--secondary btn--lg">
+              ✏️ Edit
+            </button>
+            <button type="button" id="detail-delete-btn" class="btn btn--danger-outline btn--lg">
+              🗑️ Delete
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Screen 6: AI Follow-up Writer -->
+      <section
+        id="screen-followup"
+        class="screen"
+        aria-labelledby="followup-screen-title"
+        hidden
+      >
+        <div class="section-header detail-header">
+          <button type="button" id="followup-back-btn" class="btn-back" aria-label="Back to Lead Detail">
+            ← Detail
+          </button>
+          <h2 id="followup-screen-title" class="section-title">AI Follow-up</h2>
+        </div>
+
+        <div class="card followup-card">
+          <div class="followup-recipient">
+            <span class="followup-recipient__label">To:</span>
+            <strong id="followup-recipient-name"></strong>
+            <span id="followup-recipient-meta" class="followup-recipient__meta"></span>
+          </div>
+
+          <div class="selector-block">
+            <span class="field-label">Channel</span>
+            <div class="segmented-group" role="group" aria-label="Follow-up channel">
+              <button type="button" class="seg-pill seg-pill--active" data-channel="WhatsApp" aria-pressed="true">
+                WhatsApp
+              </button>
+              <button type="button" class="seg-pill" data-channel="Email" aria-pressed="false">
+                Email
+              </button>
+              <button type="button" class="seg-pill" data-channel="LinkedIn" aria-pressed="false">
+                LinkedIn
+              </button>
+            </div>
+          </div>
+
+          <div class="selector-block">
+            <span class="field-label">Tone</span>
+            <div class="segmented-group" role="group" aria-label="Follow-up tone">
+              <button type="button" class="seg-pill seg-pill--active" data-tone="Friendly" aria-pressed="true">
+                Friendly
+              </button>
+              <button type="button" class="seg-pill" data-tone="Professional" aria-pressed="false">
+                Professional
+              </button>
+              <button type="button" class="seg-pill" data-tone="Short" aria-pressed="false">
+                Short
+              </button>
+            </div>
+          </div>
+
+          <div id="followup-loading" class="followup-loading" hidden aria-live="polite">
+            <div class="spinner spinner--primary" aria-hidden="true"></div>
+            <span>Drafting follow-up with Gemini AI…</span>
+          </div>
+
+          <div id="followup-subject-group" class="field-group" hidden>
+            <label for="followup-subject" class="field-label">Subject</label>
+            <input
+              type="text"
+              id="followup-subject"
+              class="text-input text-input--boxed"
+              placeholder="Email subject line"
+            />
+          </div>
+
+          <div class="field-group">
+            <label for="followup-message" class="field-label">Message</label>
+            <textarea
+              id="followup-message"
+              class="text-input textarea-input followup-textarea"
+              rows="6"
+              placeholder="Your AI-generated follow-up will appear here…"
+            ></textarea>
+            <div id="followup-counter" class="followup-counter" aria-live="polite">
+              0 words · 0 chars
+            </div>
+          </div>
+
+          <div class="followup-actions">
+            <button type="button" id="followup-regenerate-btn" class="btn btn--secondary btn--lg">
+              🔄 Regenerate
+            </button>
+            <button type="button" id="followup-copy-btn" class="btn btn--secondary btn--lg">
+              📋 Copy Text
+            </button>
+            <button type="button" id="followup-whatsapp-btn" class="btn btn--whatsapp btn--lg">
+              💬 Send via WhatsApp
+            </button>
+            <button type="button" id="followup-email-btn" class="btn btn--primary btn--lg">
+              ✉️ Send via Email
+            </button>
+            <button type="button" id="followup-submit-contest-btn" class="btn btn--gold btn--xl followup-submit-contest">
+              🏆 Submit for All Access GITEX Pass
+            </button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <div id="submit-contest-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="contest-modal-title" hidden>
+      <form id="contest-form" class="modal-card modal-card--wide" novalidate>
+        <h3 id="contest-modal-title" class="card-title">🏆 All Access GITEX Pass</h3>
+        <p class="card-subtitle">
+          Share your build on the Live Projector Wall to enter!
+        </p>
+
+        <div class="contest-fields">
+          <div id="contest-name-group" class="field-group">
+            <label for="contest-name-input" class="field-label">Your Name</label>
+            <input
+              type="text"
+              id="contest-name-input"
+              class="text-input text-input--boxed"
+              placeholder="e.g. Tariq Al Hashimi"
+            />
+          </div>
+
+          <div class="field-group">
+            <label for="contest-feature-input" class="field-label">Custom feature / branding you added (1 line)</label>
+            <input
+              type="text"
+              id="contest-feature-input"
+              class="text-input text-input--boxed"
+              placeholder="e.g. Custom Card Reader-Gitex branding & bilingual Arabic/English CRM"
+            />
+          </div>
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" id="contest-cancel-btn" class="btn btn--ghost btn--lg">Cancel</button>
+          <button type="submit" id="contest-submit-btn" class="btn btn--gold btn--lg">Submit Entry</button>
+        </div>
+      </form>
+    </div>
+
+    <div id="delete-confirm-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="delete-modal-title" hidden>
+      <div class="modal-card">
+        <h3 id="delete-modal-title" class="card-title">Delete this lead?</h3>
+        <p id="delete-modal-desc" class="card-subtitle">
+          This contact will be permanently removed from this browser.
+        </p>
+        <div class="modal-actions">
+          <button type="button" id="delete-cancel-btn" class="btn btn--ghost btn--lg">Cancel</button>
+          <button type="button" id="delete-confirm-btn" class="btn btn--danger btn--lg">Delete</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+    <nav class="bottom-nav" role="tablist" aria-label="Main navigation">
+      <button
+        type="button"
+        id="tab-scan"
+        class="bottom-nav__item bottom-nav__item--active"
+        role="tab"
+        aria-selected="true"
+        aria-controls="screen-scan"
+        data-screen="scan"
+      >
+        <svg class="bottom-nav__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+          <circle cx="12" cy="13" r="4"></circle>
+        </svg>
+        <span class="bottom-nav__label">Scan</span>
+      </button>
+
+      <button
+        type="button"
+        id="tab-leads"
+        class="bottom-nav__item"
+        role="tab"
+        aria-selected="false"
+        aria-controls="screen-leads"
+        data-screen="leads"
+      >
+        <span class="bottom-nav__icon-wrap">
+          <svg class="bottom-nav__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+            <circle cx="9" cy="7" r="4"></circle>
+            <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+            <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+          </svg>
+          <span id="nav-leads-badge" class="nav-badge" hidden>0</span>
+        </span>
+        <span class="bottom-nav__label">My Leads</span>
+      </button>
+
+      <button
+        type="button"
+        id="tab-settings"
+        class="bottom-nav__item"
+        role="tab"
+        aria-selected="false"
+        aria-controls="screen-settings"
+        data-screen="settings"
+      >
+        <svg class="bottom-nav__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="3"></circle>
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+        </svg>
+        <span class="bottom-nav__label">Settings</span>
+      </button>
+    </nav>
+  </div>
+
+  <script src="app.js" defer></script>
+</body>
+</html>
